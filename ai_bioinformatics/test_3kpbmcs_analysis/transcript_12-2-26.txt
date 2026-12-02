@@ -1,0 +1,1775 @@
+ ▐▛███▛█   Claude Code v2.1.332
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\Documents\post_phd_training\ai_bioinformatics\test_3kpbmcs_ana…
+
+
+❯ ollow the prompt in 'analysis_prompt_1.txt'                                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The activation may not have taken effect; let me check which Python is being
+  used.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The activate script points to an old path (omics_sandbox, likely the venv was
+  renamed), so I'll call the venv's python.exe directly.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All required packages are present. Now I'll write the analysis script.
+
+● Write(analysis_1_pbmc3k.py)
+  ⎿  Wrote 156 lines to analysis_1_pbmc3k.py
+       1 """
+       2 Standard scRNA-seq workflow on the 10x Genomics 3k PBMC dataset:
+       3 QC -> normalization -> feature selection -> scaling -> PCA -> ne
+         ighbors -> UMAP
+       4 -> Leiden clustering -> differential expression (each cluster vs
+         . rest).
+       5 
+       6 Outputs (written to ./analysis_1_output/):
+       7   1. pbmc3k_processed.h5ad              - the finished AnnData
+       8   2. pbmc3k_umap_leiden_clusters.pdf    - UMAP coloured by clust
+     … +149 lines (~6 KB) (ctrl+o to expand)
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" &&
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Scripts/pytho…)
+  ⎿  try downloading from url
+     https://exampledata.scverse.org/scanpy/pbmc3k_raw.h5ad
+     ... this may take a while but only happens once
+     … +50 lines (ctrl+o to expand)
+  ⎿  2 files changed (binary, mode only or too large to show)
+     analysis_1_output\pbmc3k_top50_DE_genes_per_cluster.xlsx
+     analysis_1_output\pbmc3k_umap_leiden_clusters.pdf
+  ⎿  (timeout 10m)
+
+● The run finished cleanly. I'll check the UMAP and the spreadsheet.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● I ran the full workflow and produced all three outputs. It found 8 clusters.
+  As you asked, I haven't annotated any cells.
+
+  Script: analysis_1_pbmc3k.py. The outputs are in analysis_1_output/:
+  1. pbmc3k_processed.h5ad: the finished AnnData.
+  2. pbmc3k_umap_leiden_clusters.pdf: the UMAP coloured by cluster. I opened it
+     and checked that it looks right.
+  3. pbmc3k_top50_DE_genes_per_cluster.xlsx: one sheet with all clusters
+     together, plus one sheet per cluster. Each sheet lists the top 50 genes
+     with:
+     - gene, rank and Wilcoxon score
+     - log2 fold change
+     - nominal p-value and Benjamini–Hochberg adjusted p-value
+     - % of cells expressing the gene in the cluster, and % in all other cells
+
+  Workflow:
+  - QC: kept cells with at least 200 genes and genes detected in at least 3
+    cells. Then removed cells with 2500 or more genes or 5% or more
+    mitochondrial reads. That left 2,638 cells × 13,714 genes.
+  - Normalization: scaled each cell to 10,000 total counts and log-transformed.
+    The full set of log-normalized genes is stored in .raw, and the DE test uses
+    it.
+  - Feature selection and scaling: kept 1,838 highly variable genes. I regressed
+    out total counts and mitochondrial %, then scaled the data, clipping at 10.
+  - Clustering: PCA with 50 components, then a neighbour graph with k=10 on the
+    first 40 PCs. Then UMAP and Leiden clustering at resolution 0.9 with seed 0.
+  - Differential expression: Wilcoxon test of each cluster against all other
+    cells.
+
+  Clusters, with sizes and top genes:
+
+  ┌─────────┬───────┬──────────────────────────────┐
+  │ Cluster │ Cells │          Top genes           │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 0       │ 1152  │ RPS/RPL genes, LDHB, CD3D    │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 1       │ 341   │ CD74, CD79A/B, MS4A1, HLA-II │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 2       │ 157   │ LST1, FCER1G, AIF1, FCGR3A   │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 3       │ 158   │ NKG7, GZMB, GNLY, PRF1       │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 4       │ 302   │ CCL5, NKG7, GZMA, GZMK, IL32 │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 5       │ 479   │ LYZ, S100A8/9, FCN1          │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 6       │ 36    │ HLA-DP/DR, FCER1A, CST3      │
+  ├─────────┼───────┼──────────────────────────────┤
+  │ 7       │ 13    │ PF4, PPBP, SDPR, GNG11       │
+  └─────────┴───────┴──────────────────────────────┘
+
+  Things to check when you inspect the results:
+  - Cluster 0 is large (1,152 cells) and its top genes are mostly ribosomal.
+    This resolution may be merging subpopulations that would separate at a
+    higher resolution. Look at its full gene list before deciding whether to
+    re-cluster.
+  - The counts layer only covers the 1,838 highly variable genes. The object was
+    subset to those genes for dimensionality reduction. The untouched raw
+    counts for all genes are in data/pbmc3k_raw.h5ad, which the script
+    downloaded.
+  - Removing technical effects is optional. I regressed out total counts and
+    mitochondrial % to match the classic scanpy tutorial. Many current workflows
+    skip this step, so it's easy to turn off.
+
+  Your venv's activate script is broken. It points to an old path
+  (.../post_phd_training/omics_sandbox, without _venv), probably because the
+  folder was renamed, so activating it does nothing. I ran the venv's python.exe
+  directly instead. All the packages it needed were already installed, so I
+  didn't change the environment. Recreating the venv, or fixing the VIRTUAL_ENV
+  path in Scripts/activate and activate.bat, would fix it.
+
+✻ Worked for 2m 35s · done 1:06 PM
+
+❯ I have fixed all paths in the Scripts/activate and activate.bat files. I      
+  should probably remake the environment, but can you for now see if the venv's 
+  activate script is working?                                                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Both activate scripts work now. Since the folder was renamed, the .exe
+  launchers (pip, jupyter, etc.) may still have the old path baked in, so I'll
+  check those too.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The activate scripts work now, and so do the tools inside the environment.
+
+  - Scripts/activate (Git Bash): sets VIRTUAL_ENV to .../omics_sandbox_venv, and
+    python now resolves to the venv's python.exe with scanpy importing.
+  - Scripts/activate.bat (cmd): puts the venv's python.exe first on PATH.
+  - pip and jupyter: both run correctly from the venv. These are the tools that
+    usually break after a venv folder is renamed, but they're fine here.
+
+  One leftover: the command = line in pyvenv.cfg still shows the old
+  omics_sandbox path. It only records how the venv was originally created and
+  Python doesn't use it, so it causes no problems. Recreating the environment
+  later would clear it up.
+
+  From now on I'll activate the venv normally before running code, as your
+  CLAUDE.md asks.
+
+✻ Cooked for 24s · done 1:15 PM
+
+❯ /model                                                                        
+  ⎿  Set model to Opus 5.5 (default) and saved as your default for new sessions
+
+❯ Try to annotate the clusters now, and give explanations for each label based  
+  on each cluster's DE genes.                                                   
+
+● I'll pull the full top-50 lists and check canonical marker genes per cluster,
+  so the labels rest on evidence and not only on the top 10.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The marker evidence is clear. I'll save the annotations in a second script
+  that labels the cells, writes the annotated outputs, and saves a dot plot of
+  the supporting markers.
+
+● Write(analysis_2_annotate_clusters.py)
+  ⎿  Wrote 159 lines to analysis_2_annotate_clusters.py
+       1 """
+       2 Annotate the Leiden clusters from analysis_1 with cell type labe
+         ls, based on each cluster's
+       3 top differentially expressed genes and canonical PBMC marker gen
+         es.
+       4 
+       5 Inputs:
+       6   analysis_1_output/pbmc3k_processed.h5ad
+       7 
+       8 Outputs (written to ./analysis_2_output/):
+     … +151 lines (ctrl+o to expand)
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)
+  ⎿  cluster                 cell_type  n_cells
+           0              CD4+ T cells     1152
+           1                   B cells      341
+     … +13 lines (ctrl+o to expand)
+  ⎿  3 files changed (binary, mode only or too large to show)
+     analysis_2_output\pbmc3k_cluster_annotations.xlsx
+     analysis_2_output\pbmc3k_marker_dotplot.pdf
+     analysis_2_output\pbmc3k_umap_cell_types.pdf
+  ⎿  (timeout 5m)
+
+  Read 2 files (ctrl+o to expand)
+
+● I've labelled all 8 clusters, and each label is backed by its top DE genes and
+  by canonical marker genes. Percentages below are the share of cells in the
+  cluster with any detectable expression of the gene.
+
+  Cluster: 0
+  Label: CD4+ T cells
+  Cells: 1152
+  Key evidence: Expresses CD3D/CD3E (T cell receptor genes, 77–87%), IL7R and
+    LTB, but no cytotoxic or CD8 genes. CCR7, LEF1 and TCF7 are higher here
+    than in any other cluster, which points to naive or central memory T
+    cells. The many ribosomal genes at the top of the list are typical of
+    resting naive T cells.
+  ────────────────────────────────────────
+  Cluster: 1
+  Label: B cells
+  Cells: 341
+  Key evidence: CD79A/CD79B (B cell receptor genes) and MS4A1 (CD20) in 86–94%
+    of cells, plus high MHC class II. TCL1A and VPREB3 suggest these are
+    mostly naive B cells.
+  ────────────────────────────────────────
+  Cluster: 2
+  Label: FCGR3A+ (CD16+) monocytes
+  Cells: 157
+  Key evidence: Myeloid genes (LST1, AIF1, FCER1G, CD68) plus FCGR3A in 94% of
+    cells and MS4A7. CD14 and S100A8/9 are low. NK cells also express FCGR3A,
+    but this cluster lacks the NK genes NKG7, GNLY and GZMB.
+  ────────────────────────────────────────
+  Cluster: 3
+  Label: NK cells
+  Cells: 158
+  Key evidence: GNLY, NKG7, GZMB and PRF1 (cytotoxic granule genes) in 94–100%
+    of cells, plus KLRD1 and FCGR3A. CD3 and CD8 are low, so these are not
+    cytotoxic T cells. FGFBP2 points to mature CD56-dim NK cells.
+  ────────────────────────────────────────
+  Cluster: 4
+  Label: CD8+ T cells
+  Cells: 302
+  Key evidence: CD3D together with CD8A/CD8B and effector-memory cytotoxic
+    genes (CCL5, GZMK, GZMA, NKG7, KLRG1). GZMK in 59% of cells sets them
+    apart from NK cells, which express GZMB/GNLY instead.
+  ────────────────────────────────────────
+  Cluster: 5
+  Label: CD14+ monocytes
+  Cells: 479
+  Key evidence: Very high LYZ and S100A8/S100A9 (97–100% of cells), plus FCN1
+    and CD14. FCGR3A is low, which separates them from cluster 2.
+  ────────────────────────────────────────
+  Cluster: 6
+  Label: Dendritic cells
+  Cells: 36
+  Key evidence: Highest MHC class II of any cluster, plus FCER1A (83%),
+    CLEC10A (69%) and CD1C (50%). This is the profile of conventional type 2
+    dendritic cells (cDC2).
+  ────────────────────────────────────────
+  Cluster: 7
+  Label: Platelets
+  Cells: 13
+  Key evidence: PPBP and PF4 in 100% of cells, plus the platelet genes GP9,
+    ITGA2B and TUBB1. Platelets are a common contaminant in PBMC preparations.
+
+  Labels with caveats:
+  - Cluster 0 is probably both naive and memory CD4 T cells. CCR7 is detected in
+    only 37% of its cells, so this resolution doesn't separate the two. Raising
+    the Leiden resolution would likely split them.
+  - CD4 identity is inferred, not seen directly. CD4 is barely detected in 10x
+    data (10% of cells in cluster 0), so I called these CD4 T cells because
+    CD8A/CD8B are absent.
+  - Cluster 4 isn't purely CD8 T cells. Only about 48% of its cells have
+    detectable CD8A. Part of that is dropout, but the cluster may also contain
+    some cytotoxic CD4 memory T cells.
+  - Cluster 6 probably includes a few plasmacytoid dendritic cells. About 11–14%
+    of its cells express LILRA4 or IL3RA. At 36 cells, the cluster is too small
+    to split.
+
+  These labels match the well-known annotation of this dataset, so the clusters
+  look well resolved.
+
+  I wrote a second script, analysis_2_annotate_clusters.py, so the analysis can
+  be rerun. It writes these files to analysis_2_output/:
+  - pbmc3k_annotated.h5ad: the AnnData with a new cell_type column in .obs.
+  - pbmc3k_umap_cell_types.pdf: the UMAP coloured by label.
+  - pbmc3k_marker_dotplot.pdf: a dot plot of the supporting markers for each
+    cell type. Each marker shows up clearly in the expected cell type.
+  - pbmc3k_cluster_annotations.xlsx: a table of each cluster's label, cell
+    count, key markers and the full reasoning.
+
+✻ Sautéed for 1m 24s · done 1:39 PM
+
+❯ How much of these marker gene lists did you get from published tutorials as   
+  opposed to primary literature and databases?                                  
+
+● I can't give you a reliable split, because I didn't consult any source during
+  this session. Every marker came from my training knowledge, and I can't trace
+  which document taught me any particular gene. What I can do is say how the
+  list lines up with the obvious sources, and be clear about where that leaves
+  the annotation.
+
+  What overlaps with the standard tutorials
+
+  The core marker per cell type is essentially the Seurat and scanpy PBMC 3k
+  tutorial panel: IL7R, CCR7, CD14, LYZ, MS4A1, CD8A, FCGR3A, MS4A7, GNLY, NKG7,
+  FCER1A, CST3, PPBP. I also knew beforehand that this dataset is usually
+  annotated into these 8 cell types. That likely shaped my labels as much as the
+  genes did, so this was not a blind annotation.
+
+  What goes beyond the tutorials
+
+  I added genes that don't come from those tutorials:
+  - CD3D/CD3E, CD79A/B, LEF1, TCF7 and KLRD1 as supporting markers.
+  - FGFBP2 to suggest the NK cells are mature CD56-dim.
+  - TCL1A and VPREB3 to suggest the B cells are naive.
+  - CLEC10A and CD1C for cDC2s, and LILRA4/IL3RA for plasmacytoid dendritic
+    cells.
+  - GP9, ITGA2B and TUBB1 for platelets.
+
+  These are standard immunology markers. They come originally from the flow
+  cytometry and single-cell literature, but I didn't cite or check any primary
+  paper, and I can't tell you which papers they came from.
+
+  What that means for the annotation
+
+  The labels match the known answer and the marker patterns look clean, so I'm
+  confident in the 8 broad cell types. I'm much less sure of the finer claims
+  (naive B cells, CD56-dim NK cells, a few plasmacytoid DCs in cluster 6,
+  cytotoxic CD4 T cells in cluster 4). Each of those rests on one or two genes
+  from memory, and you should treat them as hypotheses.
+
+  How to back it up
+
+  1. Score against marker databases. PanglaoDB and CellMarker 2.0 are curated
+     databases, and each entry links to its source papers. decoupler is already
+     in your venv and can download PanglaoDB to score each cluster for
+     enrichment.
+  2. Map to a reference dataset. CellTypist (its immune models) or the Azimuth
+     PBMC reference from Hao et al. 2021, a CITE-seq atlas with
+     protein-validated labels, would annotate the cells independently of my
+     marker choices. Neither CellTypist nor Azimuth is in your venv yet.
+  3. Cite primary sources for the finer claims. I'd search for papers on
+     specific points, such as FGFBP2 in CD56-dim NK cells, and give you real
+     references rather than citations from memory.
+
+  I'd start with the PanglaoDB scoring, since it needs no new packages and gives
+  traceable evidence for each label. Do you want me to run it?
+
+✻ Worked for 15s · done 1:42 PM
+
+❯ I updated CLAUDE.md so that primary literature is referenced, rather than     
+  solely relying on your training data. Please edit the analysis script so that 
+  explanatory  comments contain some primary literature, or te official         
+  tutorials that present these marker gene sets. Then, use PanglaoDB  to score  
+  some of the finer claims you makee - mostly those that you presented as       
+  'Labels with caveats'.                                                        
+  Ran 1 shell command (ctrl+o to expand)
+
+● The updated CLAUDE.md requires that every citation be checkable, so I'll
+  confirm each reference online rather than citing from memory. First I'll load
+  web search and check decoupler's API.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Web Search("Villani 2017 Science single-cell RNA-seq reveals new types of
+            human blood dendritic cells monocytes CLEC10A CD1C")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Hao 2021 Cell "Integrated analysis of multimodal single-cell data"
+            PBMC reference")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Patil 2018 Science Immunology precursors of human CD4+ cytotoxic T
+            lymphocytes single-cell transcriptome")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Crinier 2018 Immunity high-dimensional single-cell analysis NK
+            cells human blood spleen mouse")
+  ⎿  Did 1 search in 5s
+
+● Web Search("Franzén 2019 PanglaoDB web server exploration mouse human
+            single-cell RNA sequencing data Database")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Mogilenko 2021 Immunity comprehensive profiling aging immune
+            system clonal GZMK+ CD8+ T cells")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Seurat guided clustering tutorial pbmc3k marker IL7R CCR7 CD14 LYZ
+            MS4A1 FCGR3A MS4A7 FCER1A CST3 PPBP")
+  ⎿  Did 1 search in 5s
+
+● Web Search("scanpy preprocessing and clustering 3k PBMCs legacy workflow
+            tutorial marker genes table")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Ziegler-Heitbrock 2010 Blood nomenclature of monocytes and
+            dendritic cells in blood CD14 CD16")
+  ⎿  Did 1 search in 4s
+
+● Web Search("Sallusto 1999 Nature two subsets of memory T lymphocytes with
+            distinct homing potentials CCR7")
+  ⎿  Did 1 search in 4s
+
+● Web Search("single-cell RNA-seq human peripheral B cell subsets naive B cells
+            TCL1A IGHD marker Stewart 2021 Frontiers Immunology")
+  ⎿  Did 1 search in 4s
+
+● Web Search("single-cell transcriptome human blood NK cells CD56dim FGFBP2 Yang
+            2019 Nature Communications heterogeneity bone marrow")
+  ⎿  Did 1 search in 5s
+
+● I've found the main papers. Next I'll check the specific gene claims in the
+  full texts and tutorials, so each citation backs exactly what the comment
+  says.
+
+● 3 web-fetch agents finished (ctrl+o to expand)
+   ├ Verify tutorial marker tables · 2 tool uses · 38k tokens
+   │ ⎿  Done
+   ├ Verify NK and B cell marker claims · 8 tool uses · 117.6k tokens
+   │ ⎿  Done
+   └ Verify T cell and platelet claims · 7 tool uses · 144k tokens
+     ⎿  Done
+
+› Message from web-fetch
+  Both pages were fetched successfully (HTTP 200). Both are non-preapproved
+  sources, so quotes are kept short.
+
+  **1. Scanpy: https://scanpy.readthedocs.io/en/stable/tutorials/basics/clusteri
+  ng-2017.html**
+
+  Marker table (columns: Leiden Group | Markers | Cell Type), section
+  "Clustering the neighborhood graph" / "Finding marker genes":
+  - 0: IL7R -> CD4 T cells
+  - 1: CD14, LYZ -> CD14+ Monocytes
+  - 2: MS4A1 -> B cells
+  - 3: CD8A -> CD8 T cells
+  - 4: GNLY, NKG7 -> NK cells
+  - 5: FCGR3A, MS4A7 -> FCGR3A+ Monocytes
+  - 6: FCER1A, CST3 -> Dendritic Cells
+  - 7: PPBP -> Megakaryocytes
+
+  Final labels, from `new_cluster_names` (applied to leiden clusters 0-7 in
+  order): "CD4 T", "B", "CD14+ Monocytes", "NK", "CD8 T", "FCGR3A+ Monocytes",
+  "Dendritic", "Megakaryocytes".
+
+  Clustering: Leiden, resolution 0.7, 8 clusters. The table and the final labels
+  differ slightly ("Dendritic Cells" in the table, "Dendritic" as the label).
+
+  Naive vs memory CD4 T: not distinguished. The page never uses "naive" or
+  "memory" for CD4 T cells, and it uses a single "CD4 T" label.
+
+  **2. Seurat: https://satijalab.org/seurat/articles/pbmc3k_tutorial** (Seurat
+  6.0.1 vignette, compiled Dec 01 2026)
+
+  Marker table (section "Assigning cell type identity to clusters"; columns:
+  Cluster ID | Markers | Cell Type):
+  - 0: IL7R, CCR7 -> Naive CD4+ T
+  - 1: CD14, LYZ -> CD14+ Mono
+  - 2: IL7R, S100A4 -> Memory CD4+
+  - 3: MS4A1 -> B
+  - 4: CD8A -> CD8+ T
+  - 5: FCGR3A, MS4A7 -> FCGR3A+ Mono
+  - 6: GNLY, NKG7 -> NK
+  - 7: FCER1A, CST3 -> DC
+  - 8: PPBP -> Platelet
+
+  Final labels, from `new.cluster.ids`, in cluster order 0-8: "Naive CD4 T",
+  "CD14+ Mono", "Memory CD4 T", "B", "CD8 T", "FCGR3A+ Mono", "NK", "DC",
+  "Platelet".
+
+  Clustering: Louvain via FindClusters at resolution 0.5, giving 9 clusters
+  (0-8).
+
+  Naive vs memory CD4 T: yes, distinguished. Naive is cluster 0 with IL7R +
+  CCR7. Memory is cluster 2 with IL7R + S100A4. IL7R is shared by both, so the
+  split depends on CCR7 vs S100A4.
+
+  **Summary of the difference:** The two tutorials differ in cluster number (8
+  in Scanpy vs 9 in Seurat), so the cluster-to-label mapping is not one-to-one.
+  Scanpy has one "CD4 T" cluster; Seurat splits it into naive (CCR7) and memory
+  (S100A4) and uses "Platelet" where Scanpy uses "Megakaryocytes".
+
+  Final URLs read:
+  -
+  https://scanpy.readthedocs.io/en/stable/tutorials/basics/clustering-2017.html
+  - https://satijalab.org/seurat/articles/pbmc3k_tutorial
+
+  Neither fetch had a stored-copy notice or a truncation notice.
+
+› Message from web-fetch
+  Report on the four papers. Quotes are verbatim from the fetched pages and kept
+  under 125 characters. Where a passage came only from a model summary, I say
+  so. Two earlier model summaries were wrong on points I have now checked
+  against the verbatim text (corrections noted below).
+
+  ## A. Yang et al. 2019, Nat Commun, PMC6718415
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC6718415/)
+
+  **First author: Chao Yang.** The author list starts "Chao Yang" (Versiti Blood
+  Research Institute). Malarkannan S is the corresponding author. (An earlier
+  summary said the name was not given. That was wrong.)
+
+  **CD56bright markers (Results, "A transitional subset links CD56bright and
+  CD56dim NK cells"; Fig. 3a):**
+  - "using the high expression of IL7RA (IL7R), CD62L (SELL), NKG2A (KLRC1), and
+  granzyme K (GZMK)". This is the cluster-identification sentence.
+  - "the minimal expression of CD16A (FCGR3A) and CD160 (CD160) supports the
+  identity of the 'CD56bright NK' cluster"
+  - "XCL1 and XCL2 from C chemokine family are also highly expressed in
+  'CD56bright NK' cluster". XCL1 is a transcript marker here, and the paper
+  later confirms XCL1 protein by flow (Fig. 3c).
+  - CD44 is also high in this cluster ("the 'CD56bright NK' cluster had high
+  CD44 expression").
+
+  **Transitional and mature markers:**
+  - Transitional (Results, Fig. 3a): "up-regulated genes associated with CD56dim
+  NK cells, in particular, CD16A (FCGR3A)"
+  - Mature (Results, "Terminally mature NK cells exhibit unique transcriptional
+  profile", Fig. 6a): "the highest expression of cytolytic molecules in the
+  'Mature NK' cluster, including perforin (PRF1)" and "granzymes (GZMA, GZMB,
+  GZMH)". The verbatim text confirms GZMB and PRF1 are in this role.
+  - The paper names the CD56bright cluster and the "Mature NK" cluster (CD57+
+  functional NK). It also names "Transitional NK", "Active NK", "Adaptive NK",
+  "Terminal NK", and "Inflamed NK".
+
+  **FGFBP2: not mentioned.** I read about 80k of the 149k characters verbatim.
+  The rest was a model summary, which also reported no FGFBP2.
+
+  ## B. Crinier et al. 2018, Immunity: NOT READ
+
+  - The escholarship PDF
+  (https://escholarship.org/content/qt26r7q3k4/qt26r7q3k4.pdf) failed with
+  "maxContentLength size of 10485760 exceeded". This is a permanent failure, so
+  sending the same URL again would fail the same way.
+  - The PubMed page (https://pubmed.ncbi.nlm.nih.gov/30413361/) returned HTTP
+  203 with a "Cookies must be enabled" page and no article content.
+  - I did not find a PMC ID and did not guess one. A PMC link (PMCID needed) or
+  a different full-text copy would need to be supplied.
+  - So I cannot say which genes mark human blood NK1 vs NK2, or whether FGFBP2
+  is mentioned.
+
+  ## C. Stewart et al. 2021, Front Immunol (https://www.frontiersin.org/journals
+  /immunology/articles/10.3389/fimmu.2021.602539/full)
+
+  Verbatim text covered the body (Results, Methods, Discussion). The
+  model-summarized part was only the reference list.
+
+  **Naive B cells:**
+  - TCL1A is named as a naive marker, though the paper does not use the phrase
+  "naive marker". Results, "B Cell Subsets": "best distinguished from other B
+  cells by expression of TCL1A, higher in transitional, present in Naive". TCL1A
+  is shared with transitional cells, where it is higher.
+  - Results, "Relationships Between B Cell Subsets" (Fig. 2C): "markers such as
+  CD38 and TCL1A are lost in the progression" from transitional to naive to
+  memory.
+  - Methods gating (sorting): "Naïve (CD19+IgD+CD27-CD10-)". This defines naive
+  cells by protein markers. IgD is a gating marker here, not a transcript marker
+  in the results.
+  - IGHD appears only in the Fig. 1D legend, "Expression of CD19, MS4A1 (CD20),
+  CD27, IGHD, and IGHM across cell clusters." The text uses IgD only to split
+  M-mem1 from M-mem2. IGHD is not named as a naive marker. The Methods also
+  removed IGHD from the variable-gene list.
+  - FCER2 and IL4R are not naive markers. They appear only in the DN4 IgE
+  population: "The IgE-expressing DN4 population has very high levels of FCER2
+  expression" and "as well as IL4R, IL13RA1, and the co-stimulator CD40".
+  - VPREB3 is not mentioned.
+
+  ## D. Villani et al. 2017, Science, PMC5775029
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC5775029/)
+
+  Verbatim text covered the body. The model-summarized part was only the
+  reference list. Supplementary Tables S1–S2 and S10 were not read.
+
+  **DC2 (CD1C+ cDC2 subsets, DC2 and DC3):**
+  - "CD1C+ DCs (DC2 and DC3) expressed unique markers (e.g. CD1C, CLEC10A,
+  FCER1A, FCGR2B, and CD1D)". This is in the "Discovering monocyte subsets"
+  section, with Fig. 3C. (An earlier summary said CLEC10A was not mentioned.
+  That was wrong.)
+  - "CD1C was the best and sole marker uniquely shared by both clusters"
+  (Results, "Unbiased classification"). FCGR2B/CD32B is the marker for DC2
+  (CD1C_A), per Fig. 2.
+  - DC3 (CD1C_B) is marked by "CD14, S100A9 and S100A8".
+
+  **pDC (DC6):**
+  - "the DC6 cluster mapped to pDCs". The text says it was validated by overlap
+  of transcript and surface markers.
+  - "several markers commonly used to identify pDCs (e.g. IL3RA/CD123,
+  CLEC4C/CD303) were also expressed" in DC5 (AXL+SIGLEC6+ cells). The authors
+  used a new marker combination to separate pDCs from DC5.
+  - Fig. 4D pDC-like signature: "pDC-like signature (e.g., IL3RA, IGJ, NRP1,
+  MZB1)".
+  - Fig. 5A genes "specifically expressed by pDCs... IRF7, TLR7, SLC15A4, and
+  PACSIN1", plus TCF4.
+  - LILRA4: not mentioned in the verbatim body text.
+
+  Summary of answers:
+  - Yang first author: Chao Yang. FGFBP2 not mentioned. Markers: CD56bright =
+  IL7R, SELL, KLRC1, GZMK, XCL1/2 (high), FCGR3A/CD160 (minimal). Mature = PRF1,
+  GZMA/B/H.
+  - Crinier: not retrieved (both URLs failed).
+  - Stewart: TCL1A named as a naive marker (shared with transitional). IGHD,
+  FCER2, IL4R, VPREB3 are not naive markers in this paper.
+  - Villani: LILRA4 not mentioned. IL3RA and CLEC4C are named pDC markers, but
+  the paper says AS DCs also express them. CD1C, FCER1A, CLEC10A are all listed
+  as DC2 (CD1C+) markers.
+
+› Message from web-fetch
+  Report on the four URLs (A to C, plus Azimuth). Quotes are kept to short
+  fragments because these are non-preapproved sources.
+
+  A. Patil et al. 2018 Sci Immunol, PMC5931334 (confirmed; read verbatim through
+  about 60% of the article, offsets 0 to 79884 of 133197; the rest was only
+  summarised and is mostly reference list)
+  - CD4-CTLs are equated with the TEMRA subset: "CD4-CTLs were highly enriched
+  in the TEMRA subset" (Introduction).
+  - Results, "Cytotoxicity-related genes are enriched in the CD4-TEMRA subset":
+  "transcripts linked to the cytotoxic function of CD8+ T lymphocytes and
+  natural killer (NK) cells such as GZMB, PRF1, GZMH, GNLY, CCL4, CTSW, FCRL6,
+  SPON2, CX3CR1, S1PR5, NKG7, and CD244". These are TEMRA-enriched versus TEM
+  and TCM (CD4+ T cell subsets), not a per-cell "CD4-CTL" list.
+  - Protein confirmation (Fig. 1D): the text says it confirmed "CX3CR1, GPR56,
+  CD244, CD314, KLRG1, GZMB, and PRF1" at protein level.
+  - Results, "CD4-CTL effector cells revealed by single-cell analysis" (clusters
+  1 and 2 = effectors): "cytotoxicity-related genes, such as GZMB, GZMH, PRF1,
+  GNLY, NKG7, ZNF683, and FGFBP2" are enriched versus clusters 3 and 4. GZMB,
+  GZMH, GNLY, NKG7, FASLG and CASP10 are expressed by both effector clusters.
+  - Precursor clusters 3 and 4 (section "The TEMRA subset includes CD4-CTL
+  precursor cells"): they express TEMRA-enriched transcripts including PRF1,
+  GZMH, GNLY, NKG7 "albeit at lower levels compared with CD4-CTL effectors".
+  - CCL5: not found in any verbatim text I read. Only CCL4 appears.
+  - GZMK: not found in any verbatim text I read.
+  - Summary: GZMB, PRF1, GZMH, GNLY, NKG7 and CCL4 are all named in cytotoxicity
+  roles for CD4-CTL/TEMRA cells. CCL5 and GZMK are not mentioned in the portion
+  I read.
+
+  B. PMC9849551 is NOT the Mogilenko et al. 2021 Immunity paper. It is Verschoor
+  CP et al., "NK- and T-cell granzyme B and K expression correlates with age,
+  CMV infection and influenza vaccine-induced antibody titres in older adults",
+  Front Aging 2023;3:1098200 (DOI 10.3389/fragi.2022.1098200). Read verbatim at
+  offset 0 to 39942 of 101624.
+  - Its Introduction (verbatim) cites Mogilenko et al. 2021: "a population of
+  CD8+ T-cells expressing granzyme K (GZK) was shown to be increased in number
+  across multiple tissues" and "particularly the central memory and CD57+
+  effector memory subsets".
+  - So the claim is confirmed only second-hand. Granzyme K (GZK) is the protein
+  name for the GZMK gene, and the secondary source does not give a PMC ID for
+  Mogilenko.
+  - Effector-memory-like: partly. The described subsets are central memory and
+  CD57+ effector memory.
+  - The Mogilenko PMC ID is not known. No link to it appears on the fetched
+  page, so I did not guess one. Please send the PMC ID or DOI. From memory, and
+  not verified in this session, the title is "Comprehensive Profiling of an
+  Aging Immune System Reveals Clonal GZMK+ CD8+ T Cells as Conserved Hallmark of
+  Inflammaging" (Immunity 2021; 54:99-115).
+
+  C. Hao et al. 2021 Cell, PMC8238499 (confirmed; same paper; read verbatim at
+  offsets 0-39942, 39942-79884 and 139942-179884 of 245407. The gap 79884-139942
+  was not read verbatim.)
+  - Paper-level level-2 listing, STAR Methods "Clustering and annotation"
+  (verbatim): "We further subdivided these groups into 30 Level 2 annotation
+  categories" and "CD4+ T Naive, CD4+ T Central Memory (TCM), CD4+ T Effector
+  Memory (TEM), CD8+ TEM, etc., all thirty subtypes are listed at" the Azimuth
+  site. The paper points to Azimuth for the full list.
+  - Other type mentions in the paper (verbatim):
+    - CD4 Naive: "CD4 naive: CD4+ CD45RA+ CD45RB+" (section "A multimodal atlas
+  of the human PBMCs").
+    - CD4 CTL: "as well as cytotoxic CD4+ T cells (CD4 CTL)" (section
+  "Multimodal heterogeneity within lymphoid populations"; this is the CD4 CTL
+  level-2 name). Also "a subgroup of highly cytotoxic CD8+ T cells (CD8_TEM_5)"
+  for CD8 TEM.
+    - NK: "NK cells (6 clusters)".
+    - cDC2: "a similarly robust response only within CD1C+ cDC2 cells" (section
+  "Characterizing the initial innate response to vaccination").
+    - pDC: "plasmacytoid DC [pDC]: CD123+".
+    - CD14 and CD16 Mono: "both CD14+ classical and CD16+ non-classical
+  monocytes" (same vaccination section).
+    - Platelet: not a named level-2 label in the paper. It appears as "rare
+  clusters of hematopoietic progenitors, platelets, erythrocytes, and
+  circulating innate lymphoid cells (ILC)" and as "Other (consisting of
+  progenitors and additional rare populations expressing erythroid or platelet
+  lineage markers)".
+    - B naive: not a named PBMC level-2 label in the paper. It appears only as
+  "Naive, intermediate and memory B cells" (Figure S5 legend).
+    - CD4 TCM and CD4 TEM: named only in the STAR Methods list above.
+  - The paper does not give per-type marker genes. Its markers are in Table S2
+  and in figures.
+
+  D. Azimuth Human - PBMC reference,
+  https://azimuth.hubmapconsortium.org/references/#Human%20-%20PBMC (read
+  verbatim at offset 0 of 283361)
+  - The PBMC section IS present in the verbatim text. The extracted summary that
+  said it was not present was wrong.
+  - Overview: "Reference Dataset(s): Hao and Hao et al, Cell 2021". "Cells in
+  Reference: 161,764". The default annotation is celltype.l2.
+  - Marker lists (celltype.l2 table, verbatim gene names):
+    - CD4 Naive: "TCF7, CD4, CCR7, IL7R, FHIT, LEF1, MAL, NOSIP, LDHB, PIK3IP1"
+    - CD4 TCM: "IL7R, TMSB10, CD4, ITGB1, LTB, TRAC, AQP3, LDHB, IL32, MAL"
+    - CD4 TEM: "IL7R, CCL5, FYB1, GZMK, IL32, GZMA, KLRB1, TRAC, LTB, AQP3"
+    - CD4 CTL: "GZMH, CD4, FGFBP2, ITGB1, GZMA, CST7, GNLY, B2M, IL32, NKG7"
+    - CD8 TEM: "CCL5, GZMH, CD8A, TRAC, KLRD1, NKG7, GZMK, CST7, CD8B, TRGC2"
+    - NK (CD56-dim, l2): "GNLY, TYROBP, NKG7, FCER1G, GZMB, TRDC, PRF1, FGFBP2,
+  SPON2, KLRF1"
+    - cDC2: "FCER1A, HLA-DQA1, CLEC10A, CD1C, ENHO, PLD4, GSN, SLC38A1, NDRG2,
+  AFF3"
+    - pDC: "ITM2C, PLD4, SERPINF1, LILRA4, IL3RA, TPM2, MZB1, SPIB, IRF4, SMPD3"
+    - Platelet: "PPBP, PF4, NRGN, GNG11, CAVIN2, TUBB1, CLU, HIST1H2AC, RGS18,
+  GP9"
+    - CD14 Mono: "S100A9, CTSS, S100A8, LYZ, VCAN, S100A12, IL1B, CD14, G0S2,
+  FCN1"
+    - CD16 Mono: "CDKN1C, FCGR3A, PTPRC, LST1, IER5, MS4A7, RHOC, IFITM3, AIF1,
+  HES4"
+    - B naive: "IGHM, IGHD, CD79A, IL4R, MS4A1, CXCR4, BTG1, TCL1A, CD79B, YBX3"
+  - All 12 requested level-2 labels are present in this table.
+  - Your guessed markers, checked against the table:
+    - Platelet: PPBP, PF4 and GP9 are present. ITGA2B is NOT in the list.
+    - cDC2: CLEC10A and CD1C are present.
+    - pDC: LILRA4 is present.
+    - CD4 Naive: TCF7, CCR7 and LEF1 are present.
+    - NK: GNLY and NKG7 are present. KLRD1 is NOT in the l2 NK list. It is in
+  the l1 NK list: "NKG7, KLRD1, TYROBP, GNLY, FCER1G, PRF1, CD247, KLRF1, CST7,
+  GZMB".
+  - Notes for the Patil comparison: the Azimuth CD4 CTL list has GZMH, GNLY,
+  NKG7, GZMA and CST7 but not GZMB, PRF1 or CCL5. CCL5 and GZMK sit in the CD4
+  TEM and CD8 TEM lists.
+
+  URLs actually read:
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC5931334/ (offsets 0 and 39942)
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC9849551/ (offset 0)
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC8238499/ (offsets 0, 39942 and
+  139942)
+  - https://azimuth.hubmapconsortium.org/references/#Human%20-%20PBMC (offset 0)
+
+● Four of my earlier rationale points were corrected: VPREB3, ITGA2B and the
+  ribosomal-gene claim are dropped, and FGFBP2 is now credited to Azimuth rather
+  than Yang 2019. Azimuth's CD4 TEM list also contains GZMK, CCL5 and IL32,
+  which supports my cluster 4 call; next I'll check the PanglaoDB resource. 
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● PanglaoDB is weak for T cell subsets (naive has no canonical markers, and CCR7
+  is mislabeled as memory), so I'll use all human-annotated markers and treat T
+  cell results cautiously. Next I'm checking the decoupler scoring API. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Neither PanglaoDB T cell set separates naive from memory cells, since the
+  memory set includes naive markers like LEF1 and CCR7. I'll run the scoring as
+  requested and add a second check with the Azimuth PBMC marker lists (Hao et
+  al. 2021), which do separate these subsets. · summary
+
+● Write(analysis_3_panglaodb_scoring.py)
+  ⎿  Wrote 174 lines to analysis_3_panglaodb_scoring.py
+       1 """
+       2 Test the finer annotation claims from analysis_2 (the 'labels wi
+         th caveats') by scoring each cell
+       3 against curated marker gene sets.
+       4 
+       5 Primary resource: PanglaoDB cell type markers
+       6   Franzén et al. 2019, Database, https://doi.org/10.1093/databas
+         e/baz046
+       7   accessed through decoupler (Badia-i-Mompel et al. 2022, Bioinf
+         ormatics Advances,
+     … +167 lines (ctrl+o to expand)
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)  ⎿                     cell_type  genes_in_set  genes_measured  resource
+                   B cells memory            64              53 PanglaoDB
+                    B cells naive            68              57 PanglaoDB
+     … +97 lines (ctrl+o to expand)
+  ⎿  3 files changed (binary, mode only or too large to show)
+     analysis_3_output\pbmc3k_azimuth_matrixplot.pdf
+     analysis_3_output\pbmc3k_marker_set_scores.xlsx
+     analysis_3_output\pbmc3k_panglaodb_matrixplot.pdf
+  ⎿  (timeout 10m)
+
+● Argmax scores are skewed by housekeeping-like genes such as LTB and TMSB10, so
+  I'm standardizing each set across cells and keeping the raw comparison as the
+  main readout. · summary
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 5 lines, removed 2 lines
+      123  ]
+      124 
+      125  # For each claim, report (a) mean score of each competing set 
+           in the cluster and in all other cells, and
+      126 -# (b) the % of the cluster's cells whose highest-scoring set (
+          -among the competitors) is that set                            
+      126 +# (b) the % of the cluster's cells whose highest-scoring set (
+          +among the competitors) is that set.                           
+      127 +# Before picking the best set per cell, each set's scores are 
+          +z-scored across all cells, because sets containing            
+      128 +# broadly expressed genes (e.g. LTB, LDHB in Azimuth 'CD4 TCM'
+          +) have higher baseline scores in every cell.                  
+      129  claim_rows = []
+      130  for claim_name, cluster, resource_name, competing_sets in clai
+           ms:
+      131    scores = adata.obsm[score_keys[resource_name]]
+      132    competing_sets = [name for name in competing_sets if name in
+            scores.columns]
+      133    in_cluster = (adata.obs["leiden"].astype(str) == cluster).to
+           _numpy()
+      132 -  best_set_per_cell = scores.loc[in_cluster, competing_sets].i
+          -dxmax(axis=1)                                                 
+      134 +  standardized_scores = (scores - scores.mean()) / scores.std(
+          +)                                                             
+      135 +  best_set_per_cell = standardized_scores.loc[in_cluster, comp
+          +eting_sets].idxmax(axis=1)                                    
+      136    for set_name in competing_sets:
+      137      claim_rows.append({
+      138        "claim": claim_name,
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)
+  ⎿                                  claim  resource cluster
+         marker_set  mean_score_in_cluster  mean_score_other_cells  percent
+     _cells_best_match  n_cells_best_match
+     … +73 lines (ctrl+o to expand)
+  ⎿  3 files changed (binary, mode only or too large to show)
+     analysis_3_output\pbmc3k_azimuth_matrixplot.pdf
+     analysis_3_output\pbmc3k_marker_set_scores.xlsx
+     analysis_3_output\pbmc3k_panglaodb_matrixplot.pdf
+  ⎿  (timeout 10m)
+
+● Before concluding, I'll check the two findings that would change labels:
+  whether the pDC-like cells in cluster 6 really express pDC genes, and whether
+  the "CD4 TEM"-like cells in cluster 4 lack CD8.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The checks confirm cluster 6 is pDC-like (LILRA4, MZB1, SERPINF1, no cDC2
+  genes), and cluster 4 likely holds a substantial CD4 effector memory
+  population. I'm now rewriting the analysis_2 script with verified citations
+  and the scoring evidence. · summary
+
+● Write(analysis_2_annotate_clusters.py)
+  ⎿  Added 112 lines, removed 45 lines
+       9    1. pbmc3k_annotated.h5ad                  - AnnData with a 'c
+          ell_type' column in .obs
+      10    2. pbmc3k_umap_cell_types.pdf             - UMAP coloured by
+          cell type label
+      11    3. pbmc3k_marker_dotplot.pdf              - dot plot of the c
+          anonical markers supporting each label
+      12 -  4. pbmc3k_cluster_annotations.xlsx        - cluster -> label 
+         -table with supporting genes and rationale                      
+      12 +  4. pbmc3k_cluster_annotations.xlsx        - cluster -> label 
+         +table with supporting genes, rationale and sources             
+      13 +                                                               
+      14 +Sources for marker genes (each was checked on 2026-12-02 for th
+         +e specific claim it supports):                                 
+      15 +  [SEURAT]   Seurat PBMC 3k guided clustering tutorial, "Assign
+         +ing cell type identity to clusters":                           
+      16 +             https://satijalab.org/seurat/articles/pbmc3k_tutor
+         +ial                                                            
+      17 +             IL7R+CCR7 -> naive CD4 T; IL7R+S100A4 -> memory CD
+         +4 T; CD14+LYZ -> CD14+ mono; MS4A1 -> B;                       
+      18 +             CD8A -> CD8 T; FCGR3A+MS4A7 -> FCGR3A+ mono; GNLY+
+         +NKG7 -> NK; FCER1A+CST3 -> DC; PPBP -> platelet                
+      19 +  [SCANPY]   Scanpy PBMC 3k legacy tutorial (same marker table,
+         + but one 'CD4 T' cluster and the PPBP cluster                  
+      20 +             labelled 'Megakaryocytes'): https://scanpy.readthe
+         +docs.io/en/stable/tutorials/basics/clustering-2017.html        
+      21 +  [AZIMUTH]  Azimuth human PBMC reference, celltype.l2 marker l
+         +ists, built from the CITE-seq atlas of                         
+      22 +             Hao et al. 2021, Cell, https://doi.org/10.1016/j.c
+         +ell.2021.04.048                                                
+      23 +             marker lists: https://azimuth.hubmapconsortium.org
+         +/references/#Human%20-%20PBMC                                  
+      24 +  [SALLUSTO] Sallusto et al. 1999, Nature - CCR7 separates cent
+         +ral memory (CCR7+) from effector memory (CCR7-)                
+      25 +             T cells: https://doi.org/10.1038/44385            
+      26 +  [VILLANI]  Villani et al. 2017, Science - CD1C, CLEC10A, FCER
+         +1A mark CD1C+ DCs (DC2/DC3); IL3RA among pDC                   
+      27 +             markers: https://doi.org/10.1126/science.aah4573  
+      28 +  [ZIEGLER]  Ziegler-Heitbrock et al. 2010, Blood - IUIS nomenc
+         +lature of classical (CD14++) and non-classical                 
+      29 +             (CD16++) monocytes: https://doi.org/10.1182/blood-
+         +2010-02-258558                                                 
+      30 +  [YANG]     Yang et al. 2019, Nat Commun - CD56bright NK: IL7R
+         +, SELL, KLRC1, GZMK, XCL1/2 high, FCGR3A low;                  
+      31 +             mature NK: PRF1, GZMA, GZMB, GZMH highest: https:/
+         +/doi.org/10.1038/s41467-019-11947-7                            
+      32 +  [STEWART]  Stewart et al. 2021, Front Immunol - TCL1A present
+         + in naive B cells (higher in transitional),                    
+      33 +             lost on progression to memory: https://doi.org/10.
+         +3389/fimmu.2021.602539                                         
+      34 +  [PATIL]    Patil et al. 2018, Sci Immunol - CD4 cytotoxic T c
+         +ells express GZMB, GZMH, PRF1, GNLY, NKG7, FGFBP2:             
+      35 +             https://doi.org/10.1126/sciimmunol.aan8664        
+      36 +  [ANALYSIS3] Marker-set scoring against PanglaoDB (Franzén et 
+         +al. 2019, https://doi.org/10.1093/database/baz046)             
+      37 +             and Azimuth lists: see analysis_3_panglaodb_scorin
+         +g.py and analysis_3_output/                                    
+      38 +                                                               
+      39 +Genes cited in the tables below that were NOT matched to a sour
+         +ce in this session are flagged "[unsourced]".                  
+      40  """
+      41 
+      42  from pathlib import Path
+     ...
+       56  # Load the clustered AnnData from analysis_1
+       57  adata = sc.read_h5ad(input_path)
+       58 
+       32 -# Define the cluster -> cell type mapping, with the key marker
+          - genes and the reasoning behind each label                    
+       59 +# Define the cluster -> cell type mapping, with key marker gen
+          +es, the reasoning behind each label, and its sources.         
+       60 +# Percentages refer to cells in the cluster with any detected 
+          +expression (computed from this dataset).                      
+       61  cluster_annotations = pd.DataFrame([
+       62    {
+       63      "cluster": "0",
+       64      "cell_type": "CD4+ T cells",
+       37 -    "key_markers": "CD3D, CD3E, IL7R, LTB, LDHB, CCR7, LEF1, T
+          -CF7",                                                         
+       38 -    "rationale": "T cell receptor complex genes (CD3D/CD3E, ~8
+          -0-90% of cells) with IL7R and LTB, and no cytotoxic "         
+       39 -      "genes (GZMK/GZMB/NKG7/CD8A low). Naive/central memory m
+          -arkers (CCR7, LEF1, TCF7, SELL) are enriched "                
+       40 -      "relative to all other clusters. The many ribosomal prot
+          -ein genes at the top of the list are typical of resting "     
+       41 -      "naive T cells. CD4 transcript itself is poorly detected
+          - in 10x data, so CD4 identity is inferred from the "          
+       42 -      "absence of CD8A/CD8B. Likely a mix of naive and memory 
+          -CD4 T cells that this resolution does not separate.",         
+       65 +    "key_markers": "IL7R, CCR7, LEF1, TCF7, LDHB, LTB; CD3D/CD
+          +3E [unsourced]",                                              
+       66 +    "rationale": "IL7R (66%) with CCR7 (37%) matches the naive
+          + CD4 T label in the Seurat tutorial [SEURAT]; TCF7, CCR7, "   
+       67 +      "LEF1, LDHB are Azimuth 'CD4 Naive' markers and IL7R, LT
+          +B, LDHB are Azimuth 'CD4 TCM' markers [AZIMUTH]. "            
+       68 +      "CD8A/CD8B and cytotoxic genes are low. The CD4 transcri
+          +pt is detected in only ~10% of cells, so CD4 identity "       
+       69 +      "rests on the absence of CD8 and on the IL7R/CCR7 patter
+          +n. Scoring [ANALYSIS3]: cluster 0 is enriched for both "      
+       70 +      "Azimuth CD4 Naive (best match for 47% of cells) and CD4
+          + TCM (41%), with fewer CD4 TEM-like cells (12%), "            
+       71 +      "supporting a naive + central memory mix. PanglaoDB cann
+          +ot resolve this: its 'T memory cells' set contains "          
+       72 +      "naive markers (CCR7, LEF1, TCF7, SELL).",              
+       73 +    "sources": "SEURAT; SCANPY; AZIMUTH; SALLUSTO; ANALYSIS3",
+       74    },
+       75    {
+       76      "cluster": "1",
+       77      "cell_type": "B cells",
+       47 -    "key_markers": "CD79A, CD79B, MS4A1, CD74, HLA-DR/DQ/DP, T
+          -CL1A, BANK1, VPREB3",                                         
+       48 -    "rationale": "B cell receptor signalling components CD79A/
+          -CD79B and the pan-B marker MS4A1 (CD20) in ~86-94% of "       
+       49 -      "cells, with high MHC class II (antigen presentation). T
+          -CL1A and VPREB3 suggest mostly naive B cells.",               
+       78 +    "key_markers": "MS4A1, CD79A, CD79B, TCL1A, BANK1, HLA cla
+          +ss II",                                                       
+       79 +    "rationale": "MS4A1 (86%) is the B cell marker in both tut
+          +orials [SEURAT][SCANPY]; MS4A1, CD79A, CD79B and TCL1A are "  
+       80 +      "Azimuth 'B naive' markers [AZIMUTH]. TCL1A is present i
+          +n naive B cells and lost in memory B cells [STEWART], "       
+       81 +      "suggesting mostly naive B cells. Scoring [ANALYSIS3]: P
+          +anglaoDB 'B cells naive' scores higher than 'B cells memory' "
+       82 +      "in the cluster (mean 10.2 vs 6.8; best match for 61% vs
+          + 39% of cells), but the two PanglaoDB sets share many genes, "
+       83 +      "so the naive/memory split is weakly supported.",       
+       84 +    "sources": "SEURAT; SCANPY; AZIMUTH; STEWART; ANALYSIS3", 
+       85    },
+       86    {
+       87      "cluster": "2",
+       88      "cell_type": "FCGR3A+ (CD16+) monocytes",
+       54 -    "key_markers": "FCGR3A, MS4A7, LST1, AIF1, FCER1G, IFITM2/
+          -3, CD68",                                                     
+       55 -    "rationale": "Myeloid genes (LST1, AIF1, FCER1G, CD68, CST
+          -3, TYROBP) together with FCGR3A (CD16, 94%) and MS4A7, "      
+       56 -      "with low CD14 and S100A8/9 - the classic non-classical 
+          -(CD16+) monocyte profile. Distinguished from NK cells "       
+       57 -      "(which also express FCGR3A) by the absence of NKG7/GNLY
+          -/GZMB and presence of myeloid genes.",                        
+       89 +    "key_markers": "FCGR3A, MS4A7, LST1, AIF1, IFITM3",       
+       90 +    "rationale": "FCGR3A (94%) with MS4A7 (77%) is the FCGR3A+
+          + monocyte definition in both tutorials [SEURAT][SCANPY]; "    
+       91 +      "FCGR3A, MS4A7, LST1, AIF1, IFITM3 are Azimuth 'CD16 Mon
+          +o' markers [AZIMUTH]. CD14 is low, matching the "             
+       92 +      "non-classical (CD16++) monocyte subset [ZIEGLER]. NK ce
+          +lls also express FCGR3A, but GNLY/NKG7 are low here.",        
+       93 +    "sources": "SEURAT; SCANPY; AZIMUTH; ZIEGLER",            
+       94    },
+       95    {
+       96      "cluster": "3",
+       97      "cell_type": "NK cells",
+       62 -    "key_markers": "GNLY, NKG7, GZMB, PRF1, GZMA, KLRD1, FCGR3
+          -A, FGFBP2, SPON2",                                            
+       63 -    "rationale": "Very high cytotoxic granule genes (GNLY, NKG
+          -7, GZMB, PRF1 in ~95-100% of cells) plus KLRD1 (CD94) and "   
+       64 -      "FCGR3A (CD16). CD3D/CD3E and CD8A are low, separating t
+          -hese from cytotoxic T cells. FCGR3A+ GZMB+ FGFBP2+ "          
+       65 -      "indicates mostly mature CD56-dim NK cells.",           
+       98 +    "key_markers": "GNLY, NKG7, GZMB, PRF1, FGFBP2, SPON2, KLR
+          +D1",                                                          
+       99 +    "rationale": "GNLY and NKG7 (94-100%) define NK cells in b
+          +oth tutorials [SEURAT][SCANPY]; GNLY, NKG7, GZMB, PRF1, "     
+      100 +      "FGFBP2, SPON2 are Azimuth 'NK' (CD56-dim) markers and K
+          +LRD1 an Azimuth level-1 NK marker [AZIMUTH]. "                
+      101 +      "High PRF1/GZMA/GZMB/GZMH and high FCGR3A match the matu
+          +re CD56-dim profile rather than CD56-bright "                 
+      102 +      "(GZMK, XCL1, SELL high; FCGR3A low) [YANG]. CD3D is det
+          +ected in only 13% of cells. Scoring [ANALYSIS3]: "            
+      103 +      "Azimuth 'NK' is the best match for 79% of cells, CD8 TE
+          +M for 2.5%. PanglaoDB 'Gamma delta T cells' also scores "     
+      104 +      "high, but that set is mostly cytotoxicity and cell-cycl
+          +e genes and does not discriminate NK from gamma-delta T cells.
+          +",                                                            
+      105 +    "sources": "SEURAT; SCANPY; AZIMUTH; YANG; ANALYSIS3",    
+      106    },
+      107    {
+      108      "cluster": "4",
+      109      "cell_type": "CD8+ T cells",
+       70 -    "key_markers": "CD3D, CD8A, CD8B, CCL5, GZMK, GZMA, NKG7, 
+          -IL32, KLRG1",                                                 
+       71 -    "rationale": "T cell genes (CD3D/CD3E) together with CD8A/
+          -CD8B and cytotoxic/effector-memory genes (CCL5, GZMK, GZMA, " 
+       72 -      "GZMH, NKG7, KLRG1). Only ~48% of cells have detectable 
+          -CD8A, so this cluster may also contain some cytotoxic "       
+       73 -      "CD4 effector memory T cells or other cytotoxic T cell t
+          -ypes; 'CD8+ T cells' describes the dominant population.",     
+      110 +    "key_markers": "CD8A, CD8B, CCL5, GZMK, GZMH, NKG7, CST7; 
+          +CD3D [unsourced]",                                            
+      111 +    "rationale": "CD8A is the CD8 T marker in both tutorials [
+          +SEURAT][SCANPY]; CCL5, GZMH, CD8A, NKG7, GZMK, CST7, CD8B "   
+      112 +      "are Azimuth 'CD8 TEM' markers [AZIMUTH]. CAVEAT - likel
+          +y mixed: only 48% of cells have detectable CD8A, and "        
+      113 +      "CCL5, GZMK, IL32 and GZMA are also Azimuth 'CD4 TEM' ma
+          +rkers. Scoring [ANALYSIS3]: 47% of cells best match "         
+      114 +      "CD8 TEM (73% CD8A-detected), 36% best match CD4 TEM (on
+          +ly 29% CD8A-detected, 84% IL7R, 83% GZMK) and 14% CD4 "       
+      115 +      "CTL. A label such as 'CD8+ and CD4+ effector memory T c
+          +ells' may be more accurate. PanglaoDB T cell sets are "       
+      116 +      "too small or non-specific to resolve this (e.g. 'T cyto
+          +toxic cells' has 8 genes).",                                  
+      117 +    "sources": "SEURAT; SCANPY; AZIMUTH; PATIL; ANALYSIS3",   
+      118    },
+      119    {
+      120      "cluster": "5",
+      121      "cell_type": "CD14+ monocytes",
+       78 -    "key_markers": "LYZ, S100A8, S100A9, CD14, FCN1, CST3, TYR
+          -OBP, LGALS2",                                                 
+       79 -    "rationale": "Very high LYZ and the alarmins S100A8/S100A9
+          - (~97-100% of cells), FCN1 and CD14 - the classical monocyte "
+       80 -      "profile. FCGR3A and MS4A7 are low, distinguishing them 
+          -from the CD16+ monocytes in cluster 2.",                      
+      122 +    "key_markers": "CD14, LYZ, S100A8, S100A9, FCN1",         
+      123 +    "rationale": "CD14 with LYZ is the CD14+ monocyte definiti
+          +on in both tutorials [SEURAT][SCANPY]; S100A9, S100A8, LYZ, " 
+      124 +      "CD14 and FCN1 are Azimuth 'CD14 Mono' markers [AZIMUTH]
+          +. FCGR3A is low, consistent with classical monocytes "        
+      125 +      "[ZIEGLER].",                                           
+      126 +    "sources": "SEURAT; SCANPY; AZIMUTH; ZIEGLER",            
+      127    },
+      128    {
+      129      "cluster": "6",
+      130      "cell_type": "Dendritic cells",
+       85 -    "key_markers": "FCER1A, CLEC10A, CD1C, HLA-DQA1/DPA1/DRA, 
+          -CST3, CD74",                                                  
+       86 -    "rationale": "The highest MHC class II expression of any c
+          -luster with myeloid genes (CST3, LYZ), plus FCER1A (83%), "   
+       87 -      "CLEC10A (69%) and CD1C (50%) - markers of conventional 
+          -type 2 dendritic cells (cDC2). A minority express "           
+       88 -      "LILRA4/IL3RA, so a few plasmacytoid DCs are probably al
+          -so in this small cluster (36 cells).",                        
+      131 +    "key_markers": "FCER1A, CST3, CLEC10A, CD1C, HLA-DQA1",   
+      132 +    "rationale": "FCER1A (83%) with CST3 defines DCs in both t
+          +utorials [SEURAT][SCANPY]; CD1C, CLEC10A and FCER1A mark "    
+      133 +      "CD1C+ DCs (DC2/DC3) [VILLANI] and are Azimuth 'cDC2' ma
+          +rkers [AZIMUTH]. Scoring [ANALYSIS3]: 31/36 cells best "      
+      134 +      "match Azimuth cDC2; 5 cells best match Azimuth pDC and 
+          +express pDC markers (LILRA4, MZB1, SERPINF1, IL3RA) "         
+      135 +      "[AZIMUTH][VILLANI] while lacking CD1C/CLEC10A, so the c
+          +luster is mostly cDC2 with ~5 plasmacytoid DCs.",             
+      136 +    "sources": "SEURAT; SCANPY; VILLANI; AZIMUTH; ANALYSIS3", 
+      137    },
+      138    {
+      139      "cluster": "7",
+      140      "cell_type": "Platelets",
+       93 -    "key_markers": "PPBP, PF4, GNG11, SDPR, NRGN, GP9, ITGA2B,
+          - TUBB1",                                                      
+       94 -    "rationale": "PPBP and PF4 in 100% of cells along with pla
+          -telet glycoproteins GP9 and ITGA2B (CD41) and TUBB1. "        
+       95 -      "Platelets are anucleate and are a common contaminant of
+          - PBMC preparations; this is a very small cluster (13 cells).",
+      141 +    "key_markers": "PPBP, PF4, GNG11, NRGN, TUBB1, RGS18, GP9"
+          +,                                                             
+      142 +    "rationale": "PPBP (100%) marks this cluster in both tutor
+          +ials, labelled 'Platelet' [SEURAT] or 'Megakaryocytes' "      
+      143 +      "[SCANPY]; PPBP, PF4, NRGN, GNG11, TUBB1, RGS18, GP9 are
+          + Azimuth 'Platelet' markers [AZIMUTH]. Scoring "              
+      144 +      "[ANALYSIS3]: all 13 cells score higher for PanglaoDB 'P
+          +latelets' (mean 23.4) than 'Megakaryocytes' (9.0).",          
+      145 +    "sources": "SEURAT; SCANPY; AZIMUTH; ANALYSIS3",          
+      146    },
+      147  ])
+      148 
+     ...
+      174  umap_figure.savefig(out_dir / "pbmc3k_umap_cell_types.pdf", bb
+           ox_inches="tight")
+      175  plt.close(umap_figure)
+      176 
+      127 -# Dot plot of the canonical markers used to justify each label
+          - (dot size = % expressing, colour = mean expression)          
+      177 +# Dot plot of the canonical markers used to justify each label
+          + (dot size = % expressing, colour = mean expression).         
+      178 +# Groupings follow the sources above: tutorial markers [SEURAT
+          +][SCANPY] plus Azimuth l2 markers [AZIMUTH].                  
+      179  marker_genes_by_cell_type = {
+      129 -  "T cells": ["CD3D", "CD3E"],                                
+      130 -  "CD4+ T": ["IL7R", "CCR7", "LEF1"],                         
+      131 -  "CD8+ T": ["CD8A", "CD8B", "GZMK"],                         
+      132 -  "NK": ["GNLY", "NKG7", "GZMB", "KLRD1"],                    
+      133 -  "B": ["MS4A1", "CD79A"],                                    
+      134 -  "CD14+ mono": ["CD14", "LYZ", "S100A8"],                    
+      135 -  "FCGR3A+ mono": ["FCGR3A", "MS4A7"],                        
+      136 -  "DC": ["FCER1A", "CLEC10A", "CD1C"],                        
+      137 -  "Platelets": ["PPBP", "PF4"],                               
+      180 +  "T cells": ["CD3D", "CD3E"],                  # [unsourced] 
+          +pan-T markers                                                 
+      181 +  "CD4+ T": ["IL7R", "CCR7", "LEF1"],           # [SEURAT] IL7
+          +R, CCR7; [AZIMUTH] CD4 Naive: CCR7, LEF1                      
+      182 +  "CD8+ T": ["CD8A", "CD8B", "GZMK"],           # [SEURAT] CD8
+          +A; [AZIMUTH] CD8 TEM: CD8A, CD8B, GZMK                        
+      183 +  "NK": ["GNLY", "NKG7", "GZMB", "KLRD1"],      # [SEURAT] GNL
+          +Y, NKG7; [AZIMUTH] NK: GZMB; NK level 1: KLRD1                
+      184 +  "B": ["MS4A1", "CD79A"],                      # [SEURAT] MS4
+          +A1; [AZIMUTH] B naive: CD79A                                  
+      185 +  "CD14+ mono": ["CD14", "LYZ", "S100A8"],      # [SEURAT] CD1
+          +4, LYZ; [AZIMUTH] CD14 Mono: S100A8                           
+      186 +  "FCGR3A+ mono": ["FCGR3A", "MS4A7"],          # [SEURAT]    
+      187 +  "DC": ["FCER1A", "CLEC10A", "CD1C"],          # [SEURAT] FCE
+          +R1A; [VILLANI][AZIMUTH] cDC2: CLEC10A, CD1C                   
+      188 +  "Platelets": ["PPBP", "PF4"],                 # [SEURAT] PPB
+          +P; [AZIMUTH] Platelet: PF4                                    
+      189  }
+      190  dotplot = sc.pl.dotplot(
+      191    adata,
+     ...
+      199  dotplot.savefig(out_dir / "pbmc3k_marker_dotplot.pdf", bbox_in
+           ches="tight")
+      200  plt.close("all")
+      201 
+      151 -# Write the annotation table (with rationale) to Excel        
+      152 -cluster_annotations.to_excel(out_dir / "pbmc3k_cluster_annotat
+          -ions.xlsx", index=False)                                      
+      202 +# Build a reference table so each source key in the annotation
+          + table resolves to a URL                                      
+      203 +references = pd.DataFrame([                                   
+      204 +  ("SEURAT", "Seurat PBMC 3k guided clustering tutorial", "htt
+          +ps://satijalab.org/seurat/articles/pbmc3k_tutorial"),         
+      205 +  ("SCANPY", "Scanpy PBMC 3k legacy tutorial", "https://scanpy
+          +.readthedocs.io/en/stable/tutorials/basics/clustering-2017.htm
+          +l"),                                                          
+      206 +  ("AZIMUTH", "Azimuth human PBMC reference marker lists (Hao 
+          +et al. 2021, Cell)", "https://azimuth.hubmapconsortium.org/ref
+          +erences/#Human%20-%20PBMC ; https://doi.org/10.1016/j.cell.202
+          +1.04.048"),                                                   
+      207 +  ("SALLUSTO", "Sallusto et al. 1999, Nature", "https://doi.or
+          +g/10.1038/44385"),                                            
+      208 +  ("VILLANI", "Villani et al. 2017, Science", "https://doi.org
+          +/10.1126/science.aah4573"),                                   
+      209 +  ("ZIEGLER", "Ziegler-Heitbrock et al. 2010, Blood", "https:/
+          +/doi.org/10.1182/blood-2010-02-258558"),                      
+      210 +  ("YANG", "Yang et al. 2019, Nature Communications", "https:/
+          +/doi.org/10.1038/s41467-019-11947-7"),                        
+      211 +  ("STEWART", "Stewart et al. 2021, Frontiers in Immunology", 
+          +"https://doi.org/10.3389/fimmu.2021.602539"),                 
+      212 +  ("PATIL", "Patil et al. 2018, Science Immunology", "https://
+          +doi.org/10.1126/sciimmunol.aan8664"),                         
+      213 +  ("ANALYSIS3", "PanglaoDB / Azimuth marker-set scoring in thi
+          +s project (PanglaoDB: Franzén et al. 2019, Database)", "analys
+          +is_3_panglaodb_scoring.py ; https://doi.org/10.1093/database/b
+          +az046"),                                                      
+      214 +], columns=["key", "source", "link"])                         
+      215 
+      216 +# Write the annotation table (with rationale and sources) to E
+          +xcel                                                          
+      217 +with pd.ExcelWriter(out_dir / "pbmc3k_cluster_annotations.xlsx
+          +", engine="openpyxl") as excel_writer:                        
+      218 +  cluster_annotations.to_excel(excel_writer, sheet_name="annot
+          +ations", index=False)                                         
+      219 +  references.to_excel(excel_writer, sheet_name="references", i
+          +ndex=False)                                                   
+      220 +                                                              
+      221  # Save the annotated AnnData
+      222  adata.write_h5ad(out_dir / "pbmc3k_annotated.h5ad", compressio
+           n="gzip")
+      223 
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)
+  ⎿  cluster                 cell_type  n_cells
+           0              CD4+ T cells     1152
+           1                   B cells      341
+     … +10 lines (ctrl+o to expand)
+  ⎿  3 files changed (binary, mode only or too large to show)
+     analysis_2_output\pbmc3k_cluster_annotations.xlsx
+     analysis_2_output\pbmc3k_marker_dotplot.pdf
+     analysis_2_output\pbmc3k_umap_cell_types.pdf
+  ⎿  (timeout 5m)
+
+● I added sources to the annotation script and scored the finer claims against
+  PanglaoDB. PanglaoDB turned out to be too coarse to settle the T cell
+  questions. A second check against Azimuth's marker lists, which come from a
+  protein-validated reference atlas, gave clearer answers.
+
+  1. Citations in analysis_2_annotate_clusters.py
+
+  I checked each source online for the specific gene claim it's cited for. The
+  script's header lists the sources and what each one supports, and each
+  cluster's explanation points to them. The Excel output now has a references
+  sheet with URLs.
+
+  - Tutorials: the Seurat
+    (https://satijalab.org/seurat/articles/pbmc3k_tutorial) and scanpy (https://
+    scanpy.readthedocs.io/en/stable/tutorials/basics/clustering-2017.html) PBMC
+    3k tutorials.
+  - Reference atlas: the Azimuth PBMC marker lists
+    (https://azimuth.hubmapconsortium.org/references/#Human%20-%20PBMC), from
+    Hao et al. 2021 (https://doi.org/10.1016/j.cell.2021.04.048).
+  - Primary papers:
+    - Sallusto 1999 (https://doi.org/10.1038/44385): CCR7 separates central from
+      effector memory T cells.
+    - Villani 2017 (https://doi.org/10.1126/science.aah4573): CD1C, CLEC10A and
+      FCER1A mark CD1C+ dendritic cells; IL3RA marks pDCs.
+    - Ziegler-Heitbrock 2010 (https://doi.org/10.1182/blood-2010-02-258558):
+      classical vs non-classical monocyte naming.
+    - Yang 2019 (https://doi.org/10.1038/s41467-019-11947-7): markers of
+      CD56-bright vs mature NK cells.
+    - Stewart 2021 (https://doi.org/10.3389/fimmu.2021.602539): TCL1A in naive B
+      cells.
+    - Patil 2018 (https://doi.org/10.1126/sciimmunol.aan8664): genes expressed
+      by cytotoxic CD4 T cells.
+
+  Checking the sources changed some of my earlier claims:
+  - VPREB3 as a naive B cell marker: not supported by Stewart 2021, so I removed
+    it.
+  - ITGA2B for platelets: not in the Azimuth platelet list, so I removed it.
+  - Ribosomal genes indicating resting naive T cells: I found no source, so I
+    removed it.
+  - FGFBP2 for CD56-dim NK cells: this comes from Azimuth, not Yang 2019 as I'd
+    implied. The citation now says so.
+  - CD3D/CD3E as pan-T cell markers: I didn't find a source for these in this
+    session, so they're marked [unsourced] in the script.
+
+  2. Scoring the finer claims (analysis_3_panglaodb_scoring.py)
+
+  I scored every cell against PanglaoDB marker sets (Franzén 2019
+  (https://doi.org/10.1093/database/baz046)) with decoupler, and against the
+  Azimuth lists as a second check. For each claim, I compared the competing
+  marker sets within the cluster.
+
+  PanglaoDB is poor for T cell subsets. Its "T cells naive" set has 4 genes and
+  "T cytotoxic cells" has 8. Its "T memory cells" set includes the classic
+  naive-cell genes CCR7, LEF1, TCF7 and SELL. Its "Gamma delta T cells" set is
+  mostly cytotoxicity and cell-division genes, so it scores high in both NK
+  cells and cytotoxic T cells. That makes PanglaoDB unable to settle the T cell
+  claims, which is why I added the Azimuth check.
+
+  ┌────────────────────┬────────────────────────────────────────────────────┐
+  │       Claim        │                       Result                       │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 0 is a     │ Supported (Azimuth). Cells split 47% naive CD4 /   │
+  │ naive + memory CD4 │ 41% central memory / 12% effector memory.          │
+  │  mix               │ PanglaoDB can't tell these apart.                  │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 4 is       │ Only partly. 47% of cells best match CD8 effector  │
+  │ mostly CD8 T cells │ memory (73% CD8A detected). 36% best match CD4     │
+  │                    │ effector memory (29% CD8A, 84% IL7R, 83% GZMK).    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 3 is NK    │ Supported. Azimuth NK is the best match for 79% of │
+  │ cells, not         │  cells and CD8 effector memory for 2.5%.           │
+  │ cytotoxic T cells  │                                                    │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 1 is       │ Weak support. PanglaoDB favours naive over memory  │
+  │ mostly naive B     │ B cells (61% vs 39%), but the two sets share many  │
+  │ cells              │ genes.                                             │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 6 contains │ Supported. 5 of 36 cells express LILRA4, MZB1,     │
+  │  a few pDCs        │ SERPINF1 and IL3RA and lack CD1C/CLEC10A. The      │
+  │                    │ other 31 match cDC2.                               │
+  ├────────────────────┼────────────────────────────────────────────────────┤
+  │ Cluster 7 is       │ Supported. All 13 cells score higher for platelets │
+  │ platelets          │  than megakaryocytes.                              │
+  └────────────────────┴────────────────────────────────────────────────────┘
+
+  Decision for you: I kept cluster 4's label as "CD8+ T cells", with this caveat
+  written into its explanation. The evidence suggests a more accurate label
+  would be something like "CD8+ and CD4+ effector memory T cells". Raising the
+  clustering resolution might also split the two groups. Should I relabel it, or
+  try re-clustering?
+
+  Run order and outputs
+
+  The scripts now run in order: analysis_1, then analysis_2, then analysis_3.
+  Analysis_3 reads analysis_2's output, and analysis_2's explanations quote
+  analysis_3's numbers. That loop is fine while the labels stay the same, but if
+  analysis_1 changes, the numbers written into analysis_2 will need updating.
+
+  New outputs are in analysis_3_output/:
+  - pbmc3k_marker_set_scores.xlsx: the claim comparisons, mean scores per
+    cluster, and the exact genes used from each resource.
+  - pbmc3k_panglaodb_matrixplot.pdf and pbmc3k_azimuth_matrixplot.pdf: heatmaps
+    of mean score per cluster.
+  - pbmc3k_scored.h5ad: the annotated data with per-cell scores.
+
+  CellTypist and the Azimuth mapping tool aren't installed in your venv. Mapping
+  the cells directly onto the reference would be stronger than marker scoring
+  if you add one of them later.
+
+✻ Worked for 7m 32s · done 1:59 PM
+
+❯ Let's keep the annotation process as an 'unsupervised cluster to labels'      
+  pipeline as opposed to using direct reference mapping for now. I did a        
+  literature search and there is evidence that resting CD4 naive T cells should 
+  have a high ribosomal gene count, or at least that is my interpretation:      
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC6773601/                             
+
+● I'll read the paper to check whether it supports that claim before I add it as
+  a citation.
+
+● web-fetch(Check ribosomal genes naive CD4 paper)
+  ⎿  Received 148 bytes
+
+› Message from web-fetch
+  Source read: https://pmc.ncbi.nlm.nih.gov/articles/PMC6773601/ (HTTP 200). The
+  first ~40,000 of ~118,000 characters came back verbatim. The rest came as a
+  model-extracted summary, which I could not verify against the page. Where a
+  point rests on that summary, it is marked.
+
+  1. Citation
+  - Title: "The translational machinery of human CD4+ T cells is poised for
+  activation and controls the switch from quiescence to metabolic remodelling"
+  - First author: Sara Ricciardi (corresponding author: Stefano Biffo)
+  - Journal: Cell Metab. 2018 Sep 6;28(6):895–906.e5 (author manuscript, PMC
+  version)
+  - DOI: 10.1016/j.cmet.2018.08.009
+  - The page says "This article has been corrected" and links to Cell Metab.
+  2018 Dec 4;28(6):961 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6288181/). I
+  did not read the correction.
+
+  2. Species, cells, assay
+  - Human primary CD4+ T cells. The summary says naive cells were CD62L+CD45RO−;
+  that is not in the verbatim text.
+  - Subsets named in the verbatim text: naive CD4+, central memory CD4+, "CD4+
+  glycolytic effector T cells," Th1, and activated CD4+ cells (anti-CD3/CD28
+  beads, 24–72 h). The summary also mentions Th17 and Treg cultures, which I
+  could not verify.
+  - Assays: re-analysis of bulk RNA-seq from 13 resting lymphocyte subsets
+  (Bonnal et al., 2015), a proteomics meta-analysis (Mitchell et al., 2015),
+  polysome profiling, puromycin incorporation, flow cytometry, immunoblots,
+  immunofluorescence, and targeted metabolomics. No scRNA-seq is described.
+  - Mouse CD8+ data appear only in the Discussion (summary).
+
+  3. Naive CD4 vs. RPL/RPS or ribosome content
+  Yes, the paper reports high ribosomal gene expression in naive cells.
+  Verbatim, from "Human CD4+ T cells have a high ribosomal capability that is
+  poised at the level of preinitiation of translation":
+  - "We observed high Ribosomal Capability in CD4+ naïve T cells and CD4+
+  central memory T cells" (Figure 2A, Table S5). This index is based on mRNA
+  abundance. The same sentence continues: "and low Ribosomal Capability in all
+  CD4+ glycolytic effector T cells."
+  - Figure 2A legend: "Naïve and Central Memory have the highest levels of
+  ribosomal mRNAs."
+  - "The analysis revealed concordance between the mRNA and protein levels of
+  ribosomal and trans-acting factor genes" (Figures 2B, 2C, from the Mitchell et
+  al. naive CD4 data).
+  - "...demonstrating the unexpected abundance of the ribosomal machinery in
+  CD4+ naïve T cells compared to effector subsets."
+  - "...CD4+ naïve T cells presenting a consistent translational apparatus when
+  compared to effector subsets" (Figure 2D).
+
+  The comparisons are naive vs. glycolytic effector, and naive vs. central
+  memory in the figure legend. Naive and central memory are both described as
+  high.
+
+  Correction to my earlier reading: the summary said the visible text does not
+  discuss RPL/RPS in naive vs. memory or effector cells. That is wrong. The
+  passages above are in the verbatim text.
+
+  4. Ribosomal transcripts vs. ribosome/translation activity
+  The paper addresses this, though not specifically for RP transcripts.
+  - Verbatim, same section: "We analyzed the activity status of ribosomes of
+  naïve cells. Polysomal profiles of CD4+ naïve T cells showed a high 80S peak,
+  a hallmark of absence of translation initiation."
+  - "T cell receptor stimulation led to a rapid decrease of the 80S monosomic
+  peak with a concomitant rise of polysomes."
+  - "...our data rule out that the paucity of ribosomes explains undetectable
+  ACC1 or GLUT1, but rather suggest that naïve T cells have a conspicuous
+  ribosomal capability."
+  - RACK1 (a 40S marker) is detected in the naive cytoplasm, but phospho-rpS6 is
+  not (Figure 2H). "A poised translational machinery" is the authors'
+  interpretation.
+  - Figure 2G: 4E-BPs outnumber eIF4E in T cells, so eIF4E-dependent initiation
+  is impaired without mTORC1 activation.
+  - Verbatim, Figure 3 section: "the majority of GLUT1 and ACC1 mRNAs are
+  present on subpolysomes in CD4+ naïve T cells," and "Quiescence is controlled
+  by repression of translation."
+  - Summary only, not verified verbatim: the Discussion says "During
+  differentiation of mouse CD8+ T cells, translational inhibition of RP mRNAs
+  occurs when cells stopped dividing." This is a mouse CD8 finding cited from
+  another study.
+
+  5. Caveats and complications
+  - The "high ribosomal capability" is an mRNA-based index. The protein-level
+  support comes from a separate proteomics dataset (Mitchell et al.), not the
+  same cells as the RNA-seq.
+  - Naive is not uniquely high. Central memory is also high in Figure 2A.
+  - The verbatim text says naive cells have "low levels of rate limiting
+  initiation factors like eIF4E and eIF6," which qualifies "poised" and
+  "conspicuous."
+  - The paper does not quantify ribosome number or ribosome content per cell.
+  The claim rests on mRNA indices, the polysome 80S-peak pattern, and
+  immunofluorescence.
+  - The high 80S peak in naive cells is read by the authors as inactive
+  translation. That is evidence of low translation activity, not of a large
+  active ribosome pool.
+  - The RPS29 polysome control and the 4EGi-1 experiments were done in activated
+  cells, not naive cells (summary).
+  - The "preaccumulated ribosomal machinery" language in the Discussion is
+  labeled speculation by the authors (summary).
+  - Not addressed in the verbatim text: RP mRNA levels as a separate measure
+  from other ribosome-biogenesis genes, ribosome profiling, and direct RPL/RPS
+  protein counts per naive cell.
+
+● The paper's claim holds with some limits, and our dataset can test its
+  specific comparison of naive and central memory CD4 T cells against effector T
+  cells. I'm running that check before adding the citation. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The data matches the paper's pattern. I'll add this check to analysis_3 so it
+  can be rerun, and add the citation to analysis_2.
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 35 lines
+      147  claim_table = pd.DataFrame(claim_rows)
+      148  print(claim_table.to_string(index=False))
+      149 
+      150 +# Ribosomal protein (RP) transcript check for the cluster 0 na
+          +ive/central-memory claim.                                     
+      151 +# Ricciardi et al. 2018 (Cell Metab, https://doi.org/10.1016/j
+          +.cmet.2018.08.009) report, from bulk RNA-seq of sorted        
+      152 +# human CD4+ subsets, the highest ribosomal mRNA levels in nai
+          +ve and central memory CD4+ T cells and low levels in          
+      153 +# glycolytic effector subsets. Here we compute each cell's % o
+          +f raw UMI counts from RPL/RPS genes (RP[SL] followed by a     
+      154 +# digit; excludes RPLP0-2 and 'RP11-' lncRNAs) and compare clu
+          +sters and the Azimuth best-match T cell subsets.              
+      155 +raw_counts = sc.read_h5ad(project_dir / "data" / "pbmc3k_raw.h
+          +5ad")                                                         
+      156 +raw_counts.var_names_make_unique()                            
+      157 +raw_counts = raw_counts[adata.obs_names]                      
+      158 +is_ribosomal_gene = raw_counts.var_names.str.match(r"^RP[SL]\d
+          +")                                                            
+      159 +adata.obs["percent_ribosomal"] = (                            
+      160 +  np.asarray(raw_counts.X[:, is_ribosomal_gene].sum(axis=1)).r
+          +avel()                                                        
+      161 +  / np.asarray(raw_counts.X.sum(axis=1)).ravel() * 100        
+      162 +)                                                             
+      163 +ribosomal_by_cluster = (                                      
+      164 +  adata.obs.groupby("cluster_label", observed=True)["percent_r
+          +ibosomal"]                                                    
+      165 +  .agg(n_cells="count", mean="mean", median="median").round(1)
+          +.reset_index()                                                
+      166 +)                                                             
+      167 +azimuth_standardized = (adata.obsm["azimuth_ulm_score"] - adat
+          +a.obsm["azimuth_ulm_score"].mean()) / adata.obsm["azimuth_ulm_
+          +score"].std()                                                 
+      168 +ribosomal_by_t_subset = []                                    
+      169 +for cluster, competing_sets in [("0", ["CD4 Naive", "CD4 TCM",
+          + "CD4 TEM"]), ("4", ["CD8 TEM", "CD4 TEM", "CD4 CTL"])]:      
+      170 +  in_cluster = (adata.obs["leiden"].astype(str) == cluster).to
+          +_numpy()                                                      
+      171 +  best_set_per_cell = azimuth_standardized.loc[in_cluster, com
+          +peting_sets].idxmax(axis=1)                                   
+      172 +  subset_summary = adata.obs.loc[in_cluster, "percent_ribosoma
+          +l"].groupby(best_set_per_cell.to_numpy()).agg(                
+      173 +    n_cells="count", mean="mean", median="median").round(1)   
+      174 +  ribosomal_by_t_subset.append(subset_summary.rename_axis("azi
+          +muth_best_match").reset_index().assign(cluster=cluster))      
+      175 +ribosomal_by_t_subset = pd.concat(ribosomal_by_t_subset, ignor
+          +e_index=True)                                                 
+      176 +# Two-sided Mann-Whitney U test: % ribosomal in cluster 0 (nai
+          +ve/TCM-like CD4) vs cluster 4 (effector memory T)             
+      177 +ribosomal_test = mannwhitneyu(                                
+      178 +  adata.obs.loc[adata.obs["leiden"] == "0", "percent_ribosomal
+          +"],                                                           
+      179 +  adata.obs.loc[adata.obs["leiden"] == "4", "percent_ribosomal
+          +"],                                                           
+      180 +)                                                             
+      181 +print(ribosomal_by_cluster.to_string(index=False))            
+      182 +print(ribosomal_by_t_subset.to_string(index=False))           
+      183 +print(f"Mann-Whitney U, cluster 0 vs 4: U={ribosomal_test.stat
+          +istic:.0f}, p={ribosomal_test.pvalue:.2e}")                   
+      184 +                                                              
+      185  # Plot mean scores per cluster as heatmaps (z-scored per marke
+           r set for readability)
+      186  for resource_name, key in score_keys.items():
+      187    score_adata = dc.pp.get_obsm(adata, key=key)
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 2 lines
+      204    mean_scores["panglaodb"].to_excel(excel_writer, sheet_name="
+           panglaodb_mean_by_cluster")
+      205    mean_scores["azimuth"].to_excel(excel_writer, sheet_name="az
+           imuth_mean_by_cluster")
+      206    set_sizes.to_excel(excel_writer, sheet_name="marker_set_size
+           s", index=False)
+      207 +  ribosomal_by_cluster.to_excel(excel_writer, sheet_name="ribo
+          +somal_by_cluster", index=False)                               
+      208 +  ribosomal_by_t_subset.to_excel(excel_writer, sheet_name="rib
+          +osomal_by_T_subset", index=False)                             
+      209    panglao_net.to_excel(excel_writer, sheet_name="panglaodb_gen
+           es_used", index=False)
+      210    azimuth_net.to_excel(excel_writer, sheet_name="azimuth_genes
+           _used", index=False)
+      211 
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 2 lines
+      31  import matplotlib
+      32  matplotlib.use("Agg")
+      33  import matplotlib.pyplot as plt
+      34 +import numpy as np                                             
+      35  import pandas as pd
+      36  import scanpy as sc
+      37 +from scipy.stats import mannwhitneyu                           
+      38 
+      39  # Set up input/output locations
+      40  project_dir = Path(__file__).resolve().parent
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 1 line
+      18    Cluster 1: mostly naive B cells
+      19    Cluster 6: mostly cDC2, with a few plasmacytoid DCs
+      20    Cluster 7: platelets
+      21 +  Cluster 0: high ribosomal protein transcript fraction, consis
+         +tent with naive/central memory CD4 T cells                     
+      22 
+      23  Outputs (written to ./analysis_3_output/):
+      24    pbmc3k_marker_set_scores.xlsx  - mean scores per cluster and
+          per-claim comparisons
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)
+  ⎿                 cluster_label  n_cells      mean    median
+                  0: CD4+ T cells     1152 40.299999 40.900002
+                       1: B cells      341 37.500000 37.900002
+     … +14 lines (ctrl+o to expand)
+  ⎿  3 files changed (binary, mode only or too large to show)
+     analysis_3_output\pbmc3k_azimuth_matrixplot.pdf
+     analysis_3_output\pbmc3k_marker_set_scores.xlsx
+     analysis_3_output\pbmc3k_panglaodb_matrixplot.pdf
+  ⎿  (timeout 10m)
+
+● The p-value comes out as 0 because the values are 32-bit floats. I'll convert
+  to 64-bit for the test, then update analysis_2.
+
+● Update(analysis_3_panglaodb_scoring.py)
+  ⎿  Added 2 lines, removed 2 lines
+      178  ribosomal_by_t_subset = pd.concat(ribosomal_by_t_subset, ignor
+           e_index=True)
+      179  # Two-sided Mann-Whitney U test: % ribosomal in cluster 0 (nai
+           ve/TCM-like CD4) vs cluster 4 (effector memory T)
+      180  ribosomal_test = mannwhitneyu(
+      181 -  adata.obs.loc[adata.obs["leiden"] == "0", "percent_ribosomal
+          -"],                                                           
+      182 -  adata.obs.loc[adata.obs["leiden"] == "4", "percent_ribosomal
+          -"],                                                           
+      181 +  adata.obs.loc[adata.obs["leiden"] == "0", "percent_ribosomal
+          +"].astype(np.float64),                                        
+      182 +  adata.obs.loc[adata.obs["leiden"] == "4", "percent_ribosomal
+          +"].astype(np.float64),                                        
+      183  )
+      184  print(ribosomal_by_cluster.to_string(index=False))
+      185  print(ribosomal_by_t_subset.to_string(index=False))
+
+● Update(analysis_2_annotate_clusters.py)
+  ⎿  Added 4 lines
+      33               lost on progression to memory: https://doi.org/10.
+          3389/fimmu.2021.602539
+      34    [PATIL]    Patil et al. 2018, Sci Immunol - CD4 cytotoxic T c
+          ells express GZMB, GZMH, PRF1, GNLY, NKG7, FGFBP2:
+      35               https://doi.org/10.1126/sciimmunol.aan8664
+      36 +  [RICCIARDI] Ricciardi et al. 2018, Cell Metab - bulk RNA-seq 
+         +of sorted human CD4+ subsets: naive and central memory         
+      37 +             CD4+ T cells have the highest ribosomal mRNA level
+         +s; glycolytic effector subsets are low. Naive cells' ribosomes 
+      38 +             are largely translationally inactive (high 80S pea
+         +k), i.e. the machinery is "poised" rather than active:         
+      39 +             https://doi.org/10.1016/j.cmet.2018.08.009 (PMC: h
+         +ttps://pmc.ncbi.nlm.nih.gov/articles/PMC6773601/)              
+      40    [ANALYSIS3] Marker-set scoring against PanglaoDB (Franzén et
+          al. 2019, https://doi.org/10.1093/database/baz046)
+      41               and Azimuth lists: see analysis_3_panglaodb_scorin
+          g.py and analysis_3_output/
+      42 
+
+● Update(analysis_2_annotate_clusters.py)
+  ⎿  Added 1 line, removed 1 line
+      66    {
+      67      "cluster": "0",
+      68      "cell_type": "CD4+ T cells",
+      69 -    "key_markers": "IL7R, CCR7, LEF1, TCF7, LDHB, LTB; CD3D/CD3
+         -E [unsourced]",                                                
+      69 +    "key_markers": "IL7R, CCR7, LEF1, TCF7, LDHB, LTB, ribosoma
+         +l protein genes (RPL/RPS); CD3D/CD3E [unsourced]",             
+      70      "rationale": "IL7R (66%) with CCR7 (37%) matches the naive 
+          CD4 T label in the Seurat tutorial [SEURAT]; TCF7, CCR7, "
+      71        "LEF1, LDHB are Azimuth 'CD4 Naive' markers and IL7R, LTB
+          , LDHB are Azimuth 'CD4 TCM' markers [AZIMUTH]. "
+      72        "CD8A/CD8B and cytotoxic genes are low. The CD4 transcrip
+          t is detected in only ~10% of cells, so CD4 identity "
+● Update(analysis_2_annotate_clusters.py)
+  ⎿  Added 7 lines, removed 2 lines
+      73        "rests on the absence of CD8 and on the IL7R/CCR7 pattern
+          . Scoring [ANALYSIS3]: cluster 0 is enriched for both "
+      74        "Azimuth CD4 Naive (best match for 47% of cells) and CD4 
+          TCM (41%), with fewer CD4 TEM-like cells (12%), "
+      75        "supporting a naive + central memory mix. PanglaoDB canno
+          t resolve this: its 'T memory cells' set contains "
+      76 -      "naive markers (CCR7, LEF1, TCF7, SELL).",               
+      77 -    "sources": "SEURAT; SCANPY; AZIMUTH; SALLUSTO; ANALYSIS3", 
+      76 +      "naive markers (CCR7, LEF1, TCF7, SELL). The many RPL/RPS
+         + genes at the top of the DE list fit the high ribosomal "      
+      77 +      "mRNA levels reported for naive and central memory CD4+ T
+         + cells versus effector subsets [RICCIARDI]; in this "          
+      78 +      "dataset RP genes make up a median 40.9% of UMIs in clust
+         +er 0 vs 31.5% in the effector-memory T cluster 4, and "        
+      79 +      "within cluster 0 follow naive (42.3%) > TCM (40.3%) > TE
+         +M-like (37.5%) [ANALYSIS3]. Caveats: B cells are almost "      
+      80 +      "as high (37.9%), so RP content is supportive context, no
+         +t a CD4-specific marker; scRNA-seq RP fractions are also "     
+      81 +      "influenced by cell size/RNA content.",                  
+      82 +    "sources": "SEURAT; SCANPY; AZIMUTH; SALLUSTO; RICCIARDI; A
+         +NALYSIS3",                                                     
+      83    },
+      84    {
+      85      "cluster": "1",
+
+● Update(analysis_2_annotate_clusters.py)
+  ⎿  Added 1 line
+      219    ("YANG", "Yang et al. 2019, Nature Communications", "https:/
+           /doi.org/10.1038/s41467-019-11947-7"),
+      220    ("STEWART", "Stewart et al. 2021, Frontiers in Immunology",
+           "https://doi.org/10.3389/fimmu.2021.602539"),
+      221    ("PATIL", "Patil et al. 2018, Science Immunology", "https://
+           doi.org/10.1126/sciimmunol.aan8664"),
+      222 +  ("RICCIARDI", "Ricciardi et al. 2018, Cell Metabolism", "htt
+          +ps://doi.org/10.1016/j.cmet.2018.08.009 ; https://pmc.ncbi.nlm
+          +.nih.gov/articles/PMC6773601/"),                              
+      223    ("ANALYSIS3", "PanglaoDB / Azimuth marker-set scoring in thi
+           s project (PanglaoDB: Franzén et al. 2019, Database)", "analys
+           is_3_panglaodb_scoring.py ; https://doi.org/10.1093/database/b
+           az046"),
+      224  ], columns=["key", "source", "link"])
+      225 
+
+● Bash(cd "C:/Users/CT/Documents/post_phd_training/ai_bioinformatics/test_3kpbmc
+      s_analysis" && source
+      C:/Users/CT/Documents/post_phd_training/omics_sandbox_venv/Script…)
+  ⎿  Mann-Whitney U, cluster 0 vs 4: U=303536, p=1.45e-88
+     Outputs written to C:\Users\CT\Documents\post_phd_training\ai_bioinfor
+     matics\test_3kpbmcs_analysis\analysis_2_output
+  ⎿  6 files changed (binary, mode only or too large to show)
+     analysis_2_output\pbmc3k_cluster_annotations.xlsx
+     analysis_2_output\pbmc3k_marker_dotplot.pdf
+     analysis_2_output\pbmc3k_umap_cell_types.pdf
+     +3 more
+  ⎿  (timeout 10m)
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● Your reading of the paper is right, and this dataset shows the same pattern.
+  I've added the citation and the supporting numbers to cluster 0's explanation.
+  I'll keep annotation as a cluster-to-label pipeline with no reference
+  mapping, and I've saved that decision to memory.
+
+  What the paper shows
+
+  The paper is Ricciardi et al. 2018, Cell Metabolism
+  (https://doi.org/10.1016/j.cmet.2018.08.009), which re-analysed bulk RNA-seq
+  of sorted human CD4+ T cell subsets. It reports: "We observed high Ribosomal
+  Capability in CD4+ naïve T cells and CD4+ central memory T cells … and low
+  Ribosomal Capability in all CD4+ glycolytic effector T cells."
+
+  Three limits on how far the claim goes:
+  - Naive cells aren't unique. Central memory cells are just as high.
+  - High ribosomal mRNA doesn't mean high translation. Naive cells' ribosomes
+    are largely inactive (a high 80S peak); the authors describe the machinery
+    as "poised" for activation.
+  - It's bulk data from sorted cells, not scRNA-seq. The ribosomal measure is an
+    index built from mRNA levels.
+
+  Testing it in this dataset
+
+  I added this check to analysis_3_panglaodb_scoring.py. It measures the share
+  of each cell's raw counts that come from RPL/RPS genes:
+
+  ┌────────────────────────────────────────────────────┬────────────────────┐
+  │                       Group                        │ Median % ribosomal │
+  ├────────────────────────────────────────────────────┼────────────────────┤
+  │ Cluster 0, cells best matching naive CD4           │ 42.3               │
+  ├────────────────────────────────────────────────────┼────────────────────┤
+  │ Cluster 0, cells best matching central memory CD4  │ 40.3               │
+  ├────────────────────────────────────────────────────┼────────────────────┤
+  │ Cluster 0, cells best matching effector memory CD4 │ 37.5               │
+  ├────────────────────────────────────────────────────┼────────────────────┤
+  │ Cluster 4 (effector memory T cells)                │ 31.5               │
+  ├────────────────────────────────────────────────────┼────────────────────┤
+  │ NK cells / monocytes                               │ ~19–23             │
+  └────────────────────────────────────────────────────┴────────────────────┘
+
+  The gradient runs naive > central memory > effector memory >
+  cytotoxic/effector cells, which is what the paper predicts. Cluster 0 vs
+  cluster 4 gives Mann-Whitney p = 1.5e-88.
+
+  Caveats, now written into the cluster 0 explanation:
+  - Ribosomal content isn't specific to CD4 T cells. B cells are almost as high
+    (37.9%). It supports the naive/central memory call; it doesn't identify CD4
+    cells on its own.
+  - It isn't only biology. In scRNA-seq, the ribosomal share also reflects cell
+    size and total RNA content.
+
+  Changes
+
+  - analysis_2_annotate_clusters.py: Ricciardi 2018 is added to the header, the
+    references sheet and cluster 0's sources. Cluster 0's explanation now
+    includes the ribosomal evidence with its caveats.
+  - analysis_3_panglaodb_scoring.py: computes each cell's ribosomal percentage
+    and runs the Mann-Whitney test. Two new sheets, ribosomal_by_cluster and
+    ribosomal_by_T_subset, are in pbmc3k_marker_set_scores.xlsx.
+
+  Both scripts were rerun and their outputs regenerated. The labels are
+  unchanged, and cluster 4 is still labelled "CD8+ T cells" with the mixed
+  CD8/CD4 caveat until you decide whether to relabel or re-cluster it.
+
+✻ Churned for 2m 49s · done 2:14 PM
+
+❯ Keep the label with the mixed CD8/CD4 caveat. This was great enough as an     
+  exploration of how to use Claude for bioinformatics.                          
+
+● I've left cluster 4 as "CD8+ T cells" with the mixed CD8/CD4 caveat, so
+  nothing needs changing. Everything is in the project folder:
+
+  - analysis_1_pbmc3k.py: QC, clustering and differential expression.
+  - analysis_2_annotate_clusters.py: cluster labels, each with an explanation
+    and sources.
+  - analysis_3_panglaodb_scoring.py: PanglaoDB and Azimuth marker-set scoring,
+    plus the ribosomal-content check.
+
+  Each script writes to its own analysis_N_output/ folder.
+
+  Two loose ends if you return to this:
+  - Unsourced markers: CD3D/CD3E (the pan-T cell genes) are still marked
+    [unsourced] in analysis_2.
+  - Uncommitted work: none of it is in git yet.
+
+  From this session, the main lessons about using Claude for bioinformatics:
+  - My first explanations came from memory. Once each citation was checked
+    against its source, four claims were wrong or attributed to the wrong
+    source.
+  - Check what a resource covers before trusting it. PanglaoDB's T cell marker
+    sets turned out to be unreliable for naive vs memory cells.
+  - Your own literature check helped. Testing the ribosomal claim against the
+    data made it much stronger than citing the paper alone.
+
+✻ Churned for 6s · done 2:18 PM
+
+❯ /export transcript_12-2-26.md                                                 
+  ⎿  Conversation exported to C:\Users\CT\Documents\post_phd_training\ai_bioinfo
+     rmatics\test_3kpbmcs_analysis\transcript_12-2-26.md

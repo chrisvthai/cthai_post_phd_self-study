@@ -1,0 +1,11 @@
+I want to explore the use of generative AI to perform bioinformatics analysis. For this task, let's explore a very simple scRNA-seq analysis using the very widely used 3k PBMCs dataset. It is a dataset of approximately three thousand peripheral mononuclear cells from a healthy donor, and is freely available from 10x Genomics.
+
+The dataset can be obtained by running `sc.datasets.pbmc3k()` - the function will return an AnnData with the unprocessed counts data.
+
+Perform a typcial scRNA-seq workflow and stop when you have finished the clustering and differential analysis steps. For now, produce the following outputs:
+
+1. An 'h5ad' file that contains the finished AnnData
+2. A UMAP plot showing the final cell clusters, in PDF format
+3. An excel spreadsheet that contains the top 50 differentially expressed genes in each cluster compared to the rest of the clusters. Include nominal and adjusted p-values, log fold changes, and the percentage of cells in a cluster that express the gene.
+
+Do not annotate the cells for now. I will inspect the top differentially expressed genes first to verify before any further tasks.
