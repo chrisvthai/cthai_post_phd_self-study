@@ -1,0 +1,23 @@
+# Python / Jupyter / R
+*.ipynb_checkpoints
+*.Rhistory
+omics_sandbox_venv/
+
+# Data directories at any depth, and tool caches (re-downloadable)
+**/data/
+**/cache/
+
+# Large data formats, wherever they are saved
+*.h5ad
+*.h5mu
+*.h5
+*.loom
+*.mtx
+*.mtx.gz
+*.zip
+*.tar.gz
+
+# Outputs too large for GitHub
+perturb-seq/pertpy_tutorials/reproducing_pertpy_paper_analyses/2_output/logfc_df_dabrafenib.csv
+
+modern_statistics_for_modern_biology/
